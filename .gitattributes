@@ -1,0 +1,12 @@
+# Normalize line endings: everything git detects as text is stored with LF.
+* text=auto
+
+# Shell scripts and the rc driver break with CRLF — force LF on checkout too.
+*.sh text eol=lf
+/rc text eol=lf
+/getboost.sh text eol=lf
+
+# Definitely binary
+*.pdf binary
+*.png binary
+*.gz binary

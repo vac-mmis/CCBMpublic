@@ -195,7 +195,7 @@ if [[ -z "$CXXFLAGS" ]]; then
     fi
 fi
 
-CXXFLAGS+=" -std=c++11"
+CXXFLAGS+=" -std=c++17"
 
 # compiler-specific settings
 if [[ $("$CXX" --version) == *clang* ]]; then
