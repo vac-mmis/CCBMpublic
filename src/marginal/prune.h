@@ -3,6 +3,7 @@
 #include <iostream>
 #include <algorithm>
 #include <memory>
+#include <set>
 
 #include "../util/allocator.h"
 #include "../util/summation.h"
