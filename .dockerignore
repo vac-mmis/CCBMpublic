@@ -1,0 +1,31 @@
+# VCS / editor / tooling junk
+.git
+**/.git
+.idea
+.DS_Store
+*~
+__pycache__
+*.pyc
+
+# The docker build itself
+Dockerfile
+.dockerignore
+
+# Vendored boost trees: the image fetches boost via getboost.sh instead
+src/lib/boost
+src/lib/boost_1_64
+src/boost_1_64_0
+boost.tar.bz2
+
+# Build artifacts (rcg is rebuilt inside the image)
+RCGen/dist-newstyle
+RCGen/dist
+RCGen/cabal.project.local*
+RCGen/rcg
+rcg
+*.o
+*.hi
+
+# Local test outputs (tracked reference outputs in old_out/ stay included)
+Examples/*/new_out
+Examples/*/result

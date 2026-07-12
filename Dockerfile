@@ -1,51 +1,57 @@
-FROM haskell:9.2-slim
+# Builds a self-contained CCBM image from the local checkout:
+#
+#     docker build -t ccbm .
+#     docker run -it --rm -v "$PWD/mywork:/home/ccbm/work" ccbm
+#
+# Stage 1 compiles the Haskell model generator (rcg), stage 2 fetches boost
+# (version pinned in getboost.sh). The final image carries only g++/make, the
+# rcg binary and the repo tree — not GHC/cabal — which keeps it a few GB
+# smaller than a single-stage haskell image. Consequence: `make` in the repo
+# root does not work inside the container (rcg is prebuilt); `rc` does.
+#
+# src/lib/fann is copied from the checkout (see README for cloning it there);
+# it is only needed for the ann-* binaries.
 
-RUN apt update
-RUN apt install nano
-RUN apt install wget
-RUN apt install unzip
+##### Stage 1: build the model generator (rcg) ################################
+FROM haskell:9.2-slim AS rcg
+WORKDIR /build
+COPY RCGen/ ./
+RUN cabal update \
+ && cabal build exe:rcg \
+ && cp "$(cabal list-bin rcg)" /rcg
 
-RUN groupadd ccbm
-RUN useradd -m -g ccbm -s /bin/bash ccbm
+##### Stage 2: fetch boost ####################################################
+FROM debian:bookworm-slim AS boost
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl bzip2 \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY getboost.sh .
+RUN mkdir -p src/lib && bash getboost.sh
 
-RUN mkdir -p /home/ccbm
+##### Final image ##############################################################
+FROM debian:bookworm-slim
 
-WORKDIR /home/ccbm
+# g++/make compile the generated models; zlib1g-dev is needed because
+# src/Makefile compiles boost-iostreams' gzip/zlib support and links -lz;
+# libgmp10 is a runtime dependency of the GHC-built rcg.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends g++ make zlib1g-dev libgmp10 \
+ && rm -rf /var/lib/apt/lists/*
 
+RUN groupadd ccbm && useradd -m -g ccbm -s /bin/bash ccbm
 
-# Install the latest Version of CCBM
-RUN wget https://github.com/vac-mmis/CCBMpublic/archive/refs/heads/main.zip -O ccbm.zip
-RUN unzip ccbm.zip
-RUN rm ccbm.zip
+WORKDIR /home/ccbm/CCBMpublic
+COPY --chown=ccbm:ccbm . .
+# Only the parts of boost the build uses: the headers, plus the iostreams
+# sources that src/Makefile compiles per model.
+COPY --from=boost --chown=ccbm:ccbm /build/src/lib/boost/boost src/lib/boost/boost
+COPY --from=boost --chown=ccbm:ccbm /build/src/lib/boost/libs/iostreams src/lib/boost/libs/iostreams
+COPY --from=rcg --chown=ccbm:ccbm /rcg RCGen/rcg
 
+# ENV (not .bashrc) so rc is also found by non-interactive `docker run ccbm rc ...`
+ENV PATH="/home/ccbm/CCBMpublic:$PATH"
+RUN echo "PS1='CCBM[\\w]\\$ '" >> /home/ccbm/.bashrc
 
-# Install Boost
-RUN wget 'https://boostorg.jfrog.io/artifactory/main/release/1.64.0/source/boost_1_64_0.tar.bz2' -O boost.tar.bz2
-RUN tar xjf boost.tar.bz2
-RUN mkdir CCBMpublic-main/src/lib
-RUN mv boost_1_64_0 CCBMpublic-main/src/lib/boost/
-RUN rm boost.tar.bz2
-
-
-# Install the FANN-library
-RUN wget https://github.com/libfann/fann/archive/refs/heads/master.zip -O fann.zip
-RUN unzip fann.zip
-RUN mv fann-master CCBMpublic-main/src/lib/fann
-RUN rm fann.zip
-
-
-WORKDIR /home/ccbm/CCBMpublic-main
-
-RUN cabal update
-RUN make -i
-RUN ln -s /home/ccbm/CCBMpublic-main/RCGen/dist-newstyle/build/aarch64-linux/ghc-9.2.8/RCGen-0.1.0.0/x/rcg/build/rcg/rcg RCGen/rcg
-
-# make sure that rc can be found
-RUN echo "PATH=\"\$PATH:/home/ccbm/CCBMpublic-main\"" >> /home/ccbm/.bashrc
-
-RUN echo "PS1='CCBM[\w]\$ '" >> /home/ccbm/.bashrc
-
-RUN chown -R ccbm:ccbm /home/ccbm
 USER ccbm
-
-CMD bash
+CMD ["bash"]
