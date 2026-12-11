@@ -74,6 +74,15 @@ ALL_CXXFLAGS := -I. -I$(srcdir) -I$(srcdir)/lib -isystem $(srcdir)/lib/boost -I$
 
 ALL_LDFLAGS := $(LDFLAGS)
 
+# Apple's clang ships no omp.h (needed by fann); use Homebrew's libomp if present
+ifeq ($(shell uname),Darwin)
+  LIBOMP_PREFIX := $(shell brew --prefix libomp 2>/dev/null)
+  ifneq ($(LIBOMP_PREFIX),)
+    ALL_CXXFLAGS += -I$(LIBOMP_PREFIX)/include
+    ALL_LDFLAGS += -L$(LIBOMP_PREFIX)/lib -lomp
+  endif
+endif
+
 OBJS_BINS := marginal filter analyzer validator hmm simulator observationtest ann-train
 BINS := $(patsubst %,$(BIN)%,$(OBJS_BINS))
 

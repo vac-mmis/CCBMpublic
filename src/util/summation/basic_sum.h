@@ -131,7 +131,8 @@ inline S<T> operator/(const T &lhs, S<T> rhs) {
 
 // stream
 
-template <template <typename> class S, typename T>
+template <template <typename> class S, typename T,
+    class = typename std::enable_if<std::is_base_of<basic_sum<T>, S<T>>::value>::type>
 std::ostream& operator<<(std::ostream &os, const S<T> &s) {
     os << s.sum();
     return os;

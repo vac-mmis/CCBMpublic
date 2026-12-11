@@ -538,8 +538,11 @@ void Filter<Particle>::run() {
             break;
         }
 
-        if (shuffleParticles)
-            random_shuffle(particles.begin(), particles.end(), Global::random_shuffle);
+        if (shuffleParticles) {
+            // Fisher-Yates; std::random_shuffle was removed in C++17
+            for (auto n = particles.size(); n > 1; --n)
+                std::swap(particles[n - 1], particles[Global::random_shuffle(n)]);
+        }
 
 #if LIMIT_STATES > 0
         // limit the number of distinct <S,A>-states to favour concentration on starting times

@@ -1,0 +1,29 @@
+# OS junk
+.DS_Store
+
+# Editor backups
+*~
+
+# Vendored third-party trees (fetched by getboost.sh / cloned manually)
+/src/lib/boost/
+/src/lib/fann/
+boost.tar.bz2
+boost_1_64_0/
+boost_1_*/
+
+# Haskell / cabal build artifacts
+/RCGen/dist-newstyle/
+/RCGen/dist/
+/RCGen/cabal.project.local*
+/RCGen/rcg
+
+# rcg symlink/copy in repo root
+/rcg
+
+# Compiled objects and model build outputs
+*.o
+*.hi
+
+# Example test outputs (reference outputs live in old_out/, which stays tracked)
+/Examples/*/new_out/
+/Examples/*/result/
